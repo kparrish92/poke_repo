@@ -2,12 +2,10 @@
 """One-click local TCGPlayer price updater for the Pokemon buylist.
 
 Drop date-named raw CSV/ZIP files in incoming/, run this script. It cleans files
-into data/history.zip, archives source files locally, and commits/pushes when
-Git is configured. No personal access token stored or needed in the website.
+into data/history.zip, archives source files locally, locally. You commit and push yourself with GitHub Desktop.
 """
 from __future__ import annotations
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -15,10 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 from update_history import replace_history, snapshot_name
 from find_deals import run_scans
-
-
-def git(*args):
-    return subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True, text=True)
+from build_version import build_version
 
 
 def main():
@@ -49,8 +44,13 @@ def main():
         shutil.move(str(file), str(dest))
     print(f'Updated {history.relative_to(ROOT)}; originals archived in processed_raw/.')
 
-    print('LOCAL UPDATE COMPLETE.')
-    print('Open GitHub Desktop, review the changes, then click Commit and Push origin.')
+    build_version(history, ROOT / 'data' / 'version.json')
+    print('\nLOCAL UPDATE COMPLETE.')
+    print('Next: in GitHub Desktop, commit and push these files:')
+    print('  data/history.zip')
+    print('  data/deals_latest.csv')
+    print('  data/version.json')
+    print('After the GitHub Pages deployment succeeds, reload the site.')
     return 0
 
 
