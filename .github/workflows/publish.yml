@@ -1,0 +1,53 @@
+name: Update prices and publish buylist
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Convert newly uploaded raw TCGPlayer files
+        shell: bash
+        run: |
+          python scripts/update_history.py --incoming incoming --history data/history.zip
+          if compgen -G 'incoming/*.zip' > /dev/null || compgen -G 'incoming/*.csv' > /dev/null; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add data/history.zip
+            find incoming -maxdepth 1 -type f \( -name '*.zip' -o -name '*.csv' \) -print0 | xargs -0 -r git rm -f --
+            git diff --cached --quiet || git commit -m 'Update historical Pokémon price database'
+            git push
+          fi
+      - name: Assemble published website
+        shell: bash
+        run: |
+          mkdir -p _site/data
+          cp index.html _site/index.html
+          cp data/history.zip _site/data/history.zip
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
