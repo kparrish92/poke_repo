@@ -119,10 +119,14 @@ def replace_history(history, updates):
                         if info.is_dir() or not info.filename.lower().endswith('.csv'):
                             continue
                         basename = Path(info.filename).name
-                        if basename in names or basename in seen:
+                        try:
+                            normalized = snapshot_name(basename)
+                        except ValueError:
+                            normalized = basename
+                        if normalized in names or normalized in seen:
                             continue
                         dst.writestr(f'poke_hist_clean/{basename}', src.read(info))
-                        seen.add(basename)
+                        seen.add(normalized)
             for name, path in names.items():
                 content, n = clean_input(path)
                 dst.writestr(f'poke_hist_clean/{name}', content)
